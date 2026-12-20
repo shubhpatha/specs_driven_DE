@@ -1,0 +1,167 @@
+scd2-sdd-poc/
+├── AGENTS.md                           # Project constitution + Single-Pipeline Blast Radius Rule
+├── README.md                           # Team runbook
+├── .agents/
+│   ├── rules/
+│   │   ├── scd2-invariants.md          # always_on SCD2 rules
+│   │   └── sql-standards.md            # model_decision SQL standards
+│   └── skills/
+│       ├── generate-pipeline.md        # Generates DDL, SCD2 SQL, Tests for a target spec
+│       └── audit-pipeline.md           # Audits a single pipeline against its spec
+├── scripts/
+│   └── compile_specs.py                # Deterministic Excel -> specs/<table_name>.spec.md compiler
+├── specs_input/                        # BA / Modeler owned (1 Excel file per table)
+│   ├── dim_customer_spec.xlsx          # <-- Drop attached file here
+│   └── dim_product_spec.xlsx           # <-- Drop attached file here
+├── specs/                              # Auto-compiled by compile_specs.py (never edit by hand)
+│   ├── dim_customer.spec.md
+│   └── dim_product.spec.md
+├── data/
+│   └── raw/
+│       ├── customers.csv
+│       └── products.csv
+└── sql/                                # Agent-generated (1 isolated file per table)
+    ├── ddl/
+    │   ├── dim_customer_ddl.sql
+    │   └── dim_product_ddl.sql
+    ├── pipelines/
+    │   ├── dim_customer_scd2.sql
+    │   └── dim_product_scd2.sql
+    └── tests/
+        ├── dim_customer_test.sql
+        └── dim_product_test.sql
+		
+============================
+Bootstrap Prompt (Paste into a Blank Antigravity Workspace)
+
+You are setting up a Specs-Driven Development (SDD) Data Engineering POC workspace from scratch for implementing Slowly Changing Dimension (SCD) Type 2 pipelines in SQL.
+
+Create the complete folder structure and all files listed below in this blank workspace. Do NOT generate any SQL files inside `sql/` yet—only create empty placeholder directories (`sql/ddl/.gitkeep`, `sql/pipelines/.gitkeep`, `sql/tests/.gitkeep`) so we can run the spec-to-SQL generation workflow in the next turn.
+
+### 1. Target Directory Structure
+- AGENTS.md
+- README.md
+- .agents/rules/scd2-invariants.md
+- .agents/rules/sql-standards.md
+- .agents/skills/generate-pipeline.md
+- .agents/skills/audit-pipeline.md
+- docs/ARCHITECTURE.md
+- docs/SPEC_TEMPLATE.md
+- specs/dim_customer.spec.md
+- specs/dim_product.spec.md
+- data/raw/customers.csv
+- data/raw/products.csv
+- sql/ddl/.gitkeep
+- sql/pipelines/.gitkeep
+- sql/tests/.gitkeep
+
+### 2. Sample Source Data (Create with exact rows)
+
+File: data/raw/customers.csv
+customer_id,full_name,email,phone,city,loyalty_tier,is_deleted,updated_at,batch_date
+C001,Aarav Sharma,aarav.sharma@example.com,9876543210,Pune,Silver,false,2026-12-01T08:00:00Z,2026-12-01
+C002,Priya Nair,priya.nair@example.com,9876543211,Mumbai,Gold,false,2026-12-01T08:05:00Z,2026-12-01
+C003,Rohan Mehta,rohan.mehta@example.com,9876543212,Bengaluru,Bronze,false,2026-12-01T08:10:00Z,2026-12-01
+C004,Sneha Kulkarni,sneha.k@example.com,9876543213,Delhi,Silver,false,2026-12-01T08:15:00Z,2026-12-01
+C005,Vikram Joshi,vikram.j@example.com,9876543214,Hyderabad,Gold,false,2026-12-01T08:20:00Z,2026-12-01
+C001,Aarav Sharma,aarav.sharma@example.com,9876543210,Bengaluru,Gold,false,2026-12-02T09:00:00Z,2026-12-02
+C002,Priya Nair,priya.nair@example.com,9999911111,Mumbai,Gold,false,2026-12-02T09:10:00Z,2026-12-02
+C003,Rohan Mehta,rohan.mehta@example.com,9876543212,Bengaluru,Bronze,false,2026-12-02T09:15:00Z,2026-12-02
+C004,Sneha Kulkarni,sneha.k@example.com,9876543213,Delhi,Silver,true,2026-12-02T09:20:00Z,2026-12-02
+C006,Ananya Rao,ananya.rao@example.com,9876543215,Chennai,Bronze,false,2026-12-02T09:30:00Z,2026-12-02
+
+File: data/raw/products.csv
+product_id,product_name,product_description,category,supplier_name,unit_price,currency,status,updated_at,batch_date
+P101,Ergonomic Laptop Stand,Aluminum adjustable desk stand,Workspace,DeskCraft Co,2499.00,INR,ACTIVE,2026-12-01T07:00:00Z,2026-12-01
+P102,Mechanical Keyboard 75%,Hot-swappable tactile switches,Peripherals,KeyForge Labs,6999.00,INR,ACTIVE,2026-12-01T07:05:00Z,2026-12-01
+P103,USB-C 8-in-1 Hub,HDMI 4K and 100W PD pass-through,Accessories,PortLink Tech,3299.00,INR,ACTIVE,2026-12-01T07:10:00Z,2026-12-01
+P104,Noise-Cancelling Headset,Over-ear wireless ANC headphones,Audio,SoundWave Inc,9499.00,INR,ACTIVE,2026-12-01T07:15:00Z,2026-12-01
+P105,LED Monitor Light Bar,Glare-free asymmetric desk lamp,Workspace,LumiGear Ltd,2899.00,INR,ACTIVE,2026-12-01T07:20:00Z,2026-12-01
+P101,Ergonomic Laptop Stand,Aluminum adjustable desk stand,Workspace,DeskCraft Co,2799.00,INR,ACTIVE,2026-12-02T08:00:00Z,2026-12-02
+P102,Mechanical Keyboard 75%,Hot-swappable RGB tactile switches,Peripherals,KeyForge Labs,6999.00,INR,ACTIVE,2026-12-02T08:05:00Z,2026-12-02
+P103,USB-C 8-in-1 Hub,HDMI 4K and 100W PD pass-through,Accessories,PortLink Global,3299.00,INR,DISCONTINUED,2026-12-02T08:10:00Z,2026-12-02
+P104,Noise-Cancelling Headset,Over-ear wireless ANC headphones,Audio,SoundWave Inc,9499.00,INR,ACTIVE,2026-12-02T08:15:00Z,2026-12-02
+P106,4K Webcam Pro,Auto-framing HDR USB webcam,Peripherals,OptiView Tech,7499.00,INR,ACTIVE,2026-12-02T08:20:00Z,2026-12-02
+
+### 3. Pipeline Specification Files (DuckDB ANSI SQL default, parameterized by :run_date)
+
+Create specs/dim_customer.spec.md with sections: Metadata, Schema & Column Mapping, Deduplication & Staging Rules, SCD Type 2 State Transition Rules, Generated Deliverables Required, and Acceptance Criteria:
+- Pipeline ID: pl_dim_customer_scd2 | Source: data/raw/customers.csv | Target: dim_customer
+- Business Key: customer_id (TRIM + UPPER)
+- Surrogate Key: customer_sk = MD5(customer_id || '|' || CAST(effective_from AS VARCHAR))
+- SCD2 tracked columns: full_name (TRIM), email (TRIM + LOWER), city (TRIM), loyalty_tier (TRIM + UPPER)
+- SCD1 in-place update column: phone (TRIM) — updates active row without creating a new version
+- Soft delete column: is_deleted (BOOLEAN) — when TRUE, expire active row (effective_to = :run_date - INTERVAL 1 DAY, is_current = FALSE, is_deleted = TRUE) and do NOT insert a new active row
+- Technical/Metadata columns: scd2_hash (MD5 over pipe-delimited COALESCE(CAST(col AS VARCHAR), '__NULL__') for SCD2 columns), effective_from (DATE from batch_date), effective_to (DATE '9999-12-31' for active; :run_date - INTERVAL 1 DAY when closed), is_current (BOOLEAN), source_updated_at (TIMESTAMP from updated_at), dw_loaded_at (CURRENT_TIMESTAMP)
+- Staging & DQ: filter batch_date = :run_date, deduplicate per customer_id keeping latest updated_at, reject null customer_id or email missing '@'
+- Deliverables required: sql/ddl/01_create_dim_customer.sql, sql/pipelines/01_load_dim_customer.sql, sql/tests/01_test_dim_customer.sql
+- Exact Acceptance Criteria:
+  * After 2026-12-01: Total=5, Active=5, Expired=0
+  * After 2026-12-02: Total=7, Active=5, Expired=2 (C001 has 2 rows v1 expired & v2 active; C002 updated phone in place with 1 active row; C003 unchanged; C004 expired & soft-deleted with 0 active rows; C005 untouched active; C006 inserted active)
+  * After re-running 2026-12-02: Idempotent (Total=7, Active=5, Expired=2)
+
+Create specs/dim_product.spec.md with the same 6-section structure:
+- Pipeline ID: pl_dim_product_scd2 | Source: data/raw/products.csv | Target: dim_product
+- Business Key: product_id (TRIM + UPPER)
+- Surrogate Key: product_sk = MD5(product_id || '|' || CAST(effective_from AS VARCHAR))
+- SCD2 tracked columns: product_name (TRIM), category (TRIM), supplier_name (TRIM), unit_price (DECIMAL(12,2)), currency (CHAR(3), TRIM + UPPER), status (TRIM + UPPER)
+- SCD1 in-place update column: product_description (TRIM)
+- Status changes (e.g., ACTIVE to DISCONTINUED) are normal SCD2 transitions where the new DISCONTINUED row becomes is_current = TRUE
+- Same technical/metadata columns (scd2_hash, effective_from, effective_to, is_current, source_updated_at, dw_loaded_at)
+- Staging & DQ: filter batch_date = :run_date, deduplicate per product_id keeping latest updated_at, reject null product_id, unit_price <= 0, or status not in ('ACTIVE', 'INACTIVE', 'DISCONTINUED')
+- Deliverables required: sql/ddl/02_create_dim_product.sql, sql/pipelines/02_load_dim_product.sql, sql/tests/02_test_dim_product.sql
+- Exact Acceptance Criteria:
+  * After 2026-12-01: Total=5, Active=5, Expired=0
+  * After 2026-12-02: Total=8, Active=6, Expired=2 (P101 has 2 rows for price change; P102 updated description in place with 1 active row; P103 has 2 rows with v2 active as DISCONTINUED & PortLink Global; P104 & P105 untouched active; P106 inserted active)
+  * After re-running 2026-12-02: Idempotent (Total=8, Active=6, Expired=2)
+
+### 4. Antigravity Governance, Rules, Skills & Docs
+
+- AGENTS.md: Project constitution establishing specs/ as the single source of truth, forbidding code generation without an approved spec, defining the 5-step SDD lifecycle (Read Spec -> Plan First -> Generate -> Audit -> Verify), and specifying directory ownership (specs/ human-owned, data/raw/ immutable, sql/ agent-generated).
+- .agents/rules/scd2-invariants.md: Include YAML frontmatter with `trigger: always_on` and `description`. Enforce 6 invariants: single active version per business key, non-overlapping effective date windows, null-safe deterministic scd2_hash, strict SCD1 vs. SCD2 separation, atomic transactions (BEGIN TRANSACTION / COMMIT), and idempotent re-runs.
+- .agents/rules/sql-standards.md: Include YAML frontmatter with `trigger: model_decision` and `description`. Enforce DuckDB ANSI SQL dialect, modular CTEs, explicit column lists (no SELECT *), CREATE TABLE IF NOT EXISTS with primary keys, uppercase SQL keywords + snake_case identifiers, traceability header comments, and 0-row-failure SQL test assertions.
+- .agents/skills/generate-pipeline.md: Step-by-step skill to parse a spec, validate CSV headers against the spec, generate DDL, generate atomic SCD2 load SQL, generate SQL test assertions, and hand off to audit-pipeline.md.
+- .agents/skills/audit-pipeline.md: Independent QA checklist verifying schema parity, hash completeness, date arithmetic, idempotency proof, and soft-delete vs. status-change behavior, outputting a Pass/Fail table.
+- docs/ARCHITECTURE.md: ASCII data-flow diagram and design decisions (hash diffing, deterministic surrogate keys, closed-open date intervals).
+- docs/SPEC_TEMPLATE.md: Reusable blank template matching the 6 sections used in specs/.
+- README.md: Quickstart guide explaining how to verify loaded Antigravity rules and invoke `/plan` to generate and test the pipelines.
+
+After creating all files, list every created file path and confirm that no SQL files were generated yet.
+------------------------------
+
+Run the SDD Generation Prompt: Paste this prompt to run the actual Specs-Driven Development workflow:
+
+/plan Follow .agents/skills/generate-pipeline.md to generate DDL, SCD Type 2 pipeline SQL, and SQL tests for @specs/dim_customer.spec.md and @specs/dim_product.spec.md. Then execute .agents/skills/audit-pipeline.md to audit all generated files against the specs.
+
+--------------------------------
+
+Convert Excel → .spec.md Automatically (No Manual Markdown):
+
+Create a Python script `scripts/compile_specs.py` using `openpyxl` that reads `specs_input/pipeline_specs_master.xlsx` (`01_Pipelines`, `02_Column_Mappings`, `03_Joins_and_DQ_Rules`, `04_Acceptance_Tests`) and deterministically generates one `specs/<target_table>.spec.md` file per row in `01_Pipelines` where `status = 'READY'`, matching the exact 6-section format in `docs/SPEC_TEMPLATE.md`. Run the script to regenerate `specs/dim_customer.spec.md` and `specs/dim_product.spec.md` and verify zero errors.
+
+=-=====================
+
+Antigravity ko Strictly Scoped Prompt Do
+Antigravity ko poora project regenerate karne ko mat bolna. Usko exact blast radius (boundary) aur diff bata kar prompt do:
+
+/plan There is a spec update ONLY in @specs/dim_customer.spec.md.
+
+Strict Scope Rules:
+1. Check `git diff specs/dim_customer.spec.md` to see exactly what changed.
+2. Update ONLY these files:
+   - sql/ddl/01_create_dim_customer.sql (only if schema changed)
+   - sql/pipelines/01_load_dim_customer.sql
+   - sql/tests/01_test_dim_customer.sql
+3. DO NOT read, modify, or touch any files belonging to dim_product or any other pipeline.
+4. After updating, run .agents/skills/audit-pipeline.md ONLY for dim_customer and execute only 01_test_dim_customer.sql.
+
+---------------------------
+
+Extra Safeguards (Scale Par Kaam Aayenge)
+Jab 2 pipelines se badh kar 30–50 pipelines ho jayengi, toh yeh 3 chhoti practices aapko bahut headaches se bachayengi:
+
+Har Pipeline ki Separate File / Folder Rakho: Kabhi bhi 2 pipelines ka SQL ek hi file mein mat rakhna. sql/pipelines/dim_customer.sql alag aur sql/pipelines/dim_product.sql alag hone se accidental edits ka risk almost zero ho jata hai.
+
+AGENTS.md mein "Blast Radius Rule" Add Karo: Apne AGENTS.md mein ek permanent rule daal do: "When fixing or updating a single pipeline, never modify files outside that pipeline's deliverables unless explicitly approved by the user."
+
+Excel Versioning / Change Log: 01_Pipelines tab mein ek spec_version column (v1.0, v1.1) add kar lo—isse BAs aur developers dono ko pata rahega ki konsa SQL kis Excel version se generate hua tha (kyunki har generated SQL ke top comment header mein version print ho jayega).

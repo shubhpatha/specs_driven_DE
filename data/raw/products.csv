@@ -1,0 +1,11 @@
+product_id,product_name,product_description,category,supplier_name,unit_price,currency,status,updated_at,batch_date
+P101,Ergonomic Laptop Stand,Aluminum adjustable desk stand,Workspace,DeskCraft Co,2499.00,INR,ACTIVE,2026-12-01T07:00:00Z,2026-12-01
+P102,Mechanical Keyboard 75%,Hot-swappable tactile switches,Peripherals,KeyForge Labs,6999.00,INR,ACTIVE,2026-12-01T07:05:00Z,2026-12-01
+P103,USB-C 8-in-1 Hub,HDMI 4K and 100W PD pass-through,Accessories,PortLink Tech,3299.00,INR,ACTIVE,2026-12-01T07:10:00Z,2026-12-01
+P104,Noise-Cancelling Headset,Over-ear wireless ANC headphones,Audio,SoundWave Inc,9499.00,INR,ACTIVE,2026-12-01T07:15:00Z,2026-12-01
+P105,LED Monitor Light Bar,Glare-free asymmetric desk lamp,Workspace,LumiGear Ltd,2899.00,INR,ACTIVE,2026-12-01T07:20:00Z,2026-12-01
+P101,Ergonomic Laptop Stand,Aluminum adjustable desk stand,Workspace,DeskCraft Co,2799.00,INR,ACTIVE,2026-12-02T08:00:00Z,2026-12-02
+P102,Mechanical Keyboard 75%,Hot-swappable RGB tactile switches,Peripherals,KeyForge Labs,6999.00,INR,ACTIVE,2026-12-02T08:05:00Z,2026-12-02
+P103,USB-C 8-in-1 Hub,HDMI 4K and 100W PD pass-through,Accessories,PortLink Global,3299.00,INR,DISCONTINUED,2026-12-02T08:10:00Z,2026-12-02
+P104,Noise-Cancelling Headset,Over-ear wireless ANC headphones,Audio,SoundWave Inc,9499.00,INR,ACTIVE,2026-12-02T08:15:00Z,2026-12-02
+P106,4K Webcam Pro,Auto-framing HDR USB webcam,Peripherals,OptiView Tech,7499.00,INR,ACTIVE,2026-12-02T08:20:00Z,2026-12-02

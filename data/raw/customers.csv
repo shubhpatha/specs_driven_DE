@@ -1,0 +1,11 @@
+customer_id,full_name,email,phone,city,loyalty_tier,is_deleted,updated_at,batch_date
+C001,Aarav Sharma,aarav.sharma@example.com,9876543210,Pune,Silver,false,2026-12-01T08:00:00Z,2026-12-01
+C002,Priya Nair,priya.nair@example.com,9876543211,Mumbai,Gold,false,2026-12-01T08:05:00Z,2026-12-01
+C003,Rohan Mehta,rohan.mehta@example.com,9876543212,Bengaluru,Bronze,false,2026-12-01T08:10:00Z,2026-12-01
+C004,Sneha Kulkarni,sneha.k@example.com,9876543213,Delhi,Silver,false,2026-12-01T08:15:00Z,2026-12-01
+C005,Vikram Joshi,vikram.j@example.com,9876543214,Hyderabad,Gold,false,2026-12-01T08:20:00Z,2026-12-01
+C001,Aarav Sharma,aarav.sharma@example.com,9876543210,Bengaluru,Gold,false,2026-12-02T09:00:00Z,2026-12-02
+C002,Priya Nair,priya.nair@example.com,9999911111,Mumbai,Gold,false,2026-12-02T09:10:00Z,2026-12-02
+C003,Rohan Mehta,rohan.mehta@example.com,9876543212,Bengaluru,Bronze,false,2026-12-02T09:15:00Z,2026-12-02
+C004,Sneha Kulkarni,sneha.k@example.com,9876543213,Delhi,Silver,true,2026-12-02T09:20:00Z,2026-12-02
+C006,Ananya Rao,ananya.rao@example.com,9876543215,Chennai,Bronze,false,2026-12-02T09:30:00Z,2026-12-02
